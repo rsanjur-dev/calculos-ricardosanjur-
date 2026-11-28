@@ -1,0 +1,57 @@
+name: Deploy calculos.ricardosanjur.com
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: bash scripts/build.sh
+
+      - name: Verificar salida
+        run: |
+          test -f public/index.html
+          big="$(find public -type f -size +25M)"
+          if [ -n "$big" ]; then
+            echo "Archivos mayores a 25 MiB:"
+            echo "$big"
+            exit 1
+          fi
+
+      - name: Deploy a Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          command: deploy
+
+      - name: Smoke test
+        run: |
+          check() {
+            url="$1"; pattern="${2:-}"
+            for i in $(seq 1 10); do
+              code="$(curl -s -o /tmp/body -w '%{http_code}' "$url" || true)"
+              if [ "$code" = "200" ] && { [ -z "$pattern" ] || grep -q "$pattern" /tmp/body; }; then
+                echo "OK $url (intento $i)"
+                return 0
+              fi
+              echo "Intento $i: $url -> $code"
+              sleep 10
+            done
+            echo "Smoke test fallido: $url"
+            return 1
+          }
+          check "https://calculos.ricardosanjur.com/" "Calculadora"
+          check "https://calculos.ricardosanjur.com/js/app.js"

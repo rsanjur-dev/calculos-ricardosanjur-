@@ -21,3 +21,13 @@ Aplicación web de herramientas topográficas para **topografia.com.pa**.
 ## Uso local
 
 Sitio 100% estático (HTML + CSS + JS modular sin bundler). Abre `index.html` directamente o sirve la carpeta con cualquier servidor HTTP estático.
+
+## Despliegue
+
+- **Build**: `bash scripts/build.sh` genera `./public` (ignorado por git) copiando `index.html`, `css/`, `js/`, `assets/`, `ejemplo_panama.csv`, `robots.txt` y `_headers`.
+- **Cloudflare Worker**: `wrangler.jsonc` define un Worker de solo assets estáticos (`./public`) con dominio personalizado `calculos.ricardosanjur.com`.
+- **CI/CD**: el workflow `.github/workflows/deploy.yml` construye, verifica y despliega en cada push a `main` (o manualmente con `workflow_dispatch`), y luego ejecuta un smoke test.
+- **Secrets de GitHub requeridos**:
+  - `CLOUDFLARE_API_TOKEN`: permisos Workers Scripts: Edit, Zone / Workers Routes: Edit y Zone DNS: Edit sobre `ricardosanjur.com`.
+  - `CLOUDFLARE_ACCOUNT_ID`
+- **Prueba local**: `bash scripts/build.sh && npx wrangler dev`.
