@@ -29,5 +29,4 @@ Sitio 100% estático (HTML + CSS + JS modular sin bundler). Abre `index.html` di
 - **CI/CD**: el workflow `.github/workflows/deploy.yml` construye, verifica y despliega en cada push a `main` (o manualmente con `workflow_dispatch`), y luego ejecuta un smoke test.
 - **Secrets de GitHub requeridos**:
   - `CLOUDFLARE_API_TOKEN`: permisos Workers Scripts: Edit, Zone / Workers Routes: Edit y Zone DNS: Edit sobre `ricardosanjur.com`.
-  - `CLOUDFLARE_ACCOUNT_ID`
 - **Prueba local**: `bash scripts/build.sh && npx wrangler dev`.
