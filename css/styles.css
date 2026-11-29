@@ -68,46 +68,73 @@ html, body {
   height: 100dvh;
 }
 
-.topbar {
-  height: 54px;
+.cad-header {
+  display: flex;
+  flex-direction: column;
   background: var(--bg-panel);
   border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 14px;
-  gap: 10px;
   z-index: 30;
   flex-shrink: 0;
 }
 
-.topbar-left, .topbar-actions {
+.topbar {
+  height: 44px;
+  background: var(--bg-panel);
   display: flex;
   align-items: center;
-  gap: 7px;
+  justify-content: space-between;
+  padding: 0 12px;
+  gap: 12px;
+}
+
+.topbar-left, .topbar-center, .topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
 
-.topbar-actions {
+.topbar-left, .topbar-right {
   flex-shrink: 0;
 }
 
-.topbar .btn {
-  padding: 6px 10px;
-  font-size: 12px;
+.topbar-center {
+  flex: 1;
+  justify-content: center;
+  max-width: 520px;
+}
+
+.proj-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0 8px;
+  color: var(--text-muted);
+  height: 30px;
+  flex: 1;
+  min-width: 140px;
+  max-width: 230px;
+}
+
+.proj-pill:focus-within {
+  border-color: var(--border-focus);
+  color: var(--sky);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   user-select: none;
 }
 
 .brand-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
   background: linear-gradient(135deg, rgba(0, 229, 160, 0.16), rgba(56, 189, 248, 0.16));
   border: 1px solid rgba(0, 229, 160, 0.35);
   display: grid;
@@ -118,36 +145,37 @@ html, body {
 .brand-text {
   display: flex;
   flex-direction: column;
-  line-height: 1.1;
+  line-height: 1.08;
 }
 
 .brand-domain {
   font-weight: 800;
-  font-size: 14.5px;
+  font-size: 14px;
   letter-spacing: -0.02em;
   color: var(--text-main);
 }
 
 .brand-sub {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--accent);
   font-weight: 600;
 }
 
 .divider-v {
   width: 1px;
-  height: 26px;
+  height: 22px;
   background: var(--border);
   margin: 0 2px;
 }
 
 .project-input {
-  width: 132px;
-  background: var(--bg-input);
-  border: 1px solid var(--border);
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
   color: var(--text-main);
-  border-radius: var(--radius-sm);
-  padding: 6px 8px;
+  padding: 4px 0;
   font-size: 12px;
   font-weight: 600;
 }
@@ -157,12 +185,150 @@ html, body {
   border: 1px solid var(--border);
   color: var(--text-main);
   border-radius: var(--radius-sm);
-  padding: 6px 8px;
+  padding: 0 8px;
+  height: 30px;
   font-size: 12px;
-  max-width: 185px;
+  max-width: 245px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Nivel 2: Cinta de Herramientas CAD (estilo AutoCAD / Civil 3D) */
+.cad-ribbon {
+  height: 40px;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.cad-ribbon::-webkit-scrollbar {
+  display: none;
+}
+
+.ribbon-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.ribbon-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  opacity: 0.72;
+  padding: 0 4px 0 2px;
+  user-select: none;
+}
+
+.ribbon-sep {
+  width: 1px;
+  height: 22px;
+  background: var(--border);
+  flex-shrink: 0;
+  margin: 0 2px;
+}
+
+.ribbon-spacer {
+  flex: 1;
+  min-width: 8px;
+}
+
+.ribbon-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 29px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+
+.ribbon-btn svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: color 0.14s;
+}
+
+.ribbon-btn:hover {
+  background: rgba(148, 163, 184, 0.12);
+  border-color: var(--border);
+}
+
+.ribbon-btn:hover svg {
+  color: var(--text-main);
+}
+
+.ribbon-btn.ribbon-accent {
+  background: rgba(56, 189, 248, 0.1);
+  border-color: rgba(56, 189, 248, 0.28);
+  color: var(--sky);
+}
+
+.ribbon-btn.ribbon-accent svg {
+  color: var(--sky);
+}
+
+.ribbon-btn.ribbon-accent:hover {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.ribbon-btn.ribbon-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.ribbon-btn.ribbon-primary svg {
+  color: var(--accent-text);
+}
+
+.ribbon-btn.ribbon-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.ribbon-btn.ribbon-danger:hover {
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.45);
+  color: var(--danger);
+}
+
+.ribbon-btn.ribbon-danger:hover svg {
+  color: var(--danger);
+}
+
+.ribbon-btn.active,
+.ribbon-btn.btn-edit-active,
+.ribbon-btn.btn-draw-active {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.ribbon-btn.active svg,
+.ribbon-btn.btn-edit-active svg,
+.ribbon-btn.btn-draw-active svg {
+  color: var(--amber);
 }
 
 /* ==================== WORKSPACE ==================== */
@@ -1156,16 +1322,17 @@ dialog.modal::backdrop {
 /* ==================== RESPONSIVE (MÓVIL / TABLET EN CAMPO) ==================== */
 .mobile-only { display: none; }
 
-@media (max-width: 1280px) {
-  .topbar .btn span { display: none; }
-  .project-input { width: 112px; }
-  .crs-select { max-width: 150px; }
+@media (max-width: 1140px) {
+  .ribbon-label { display: none; }
+  .proj-pill { max-width: 175px; min-width: 115px; }
+  .crs-select { max-width: 175px; }
 }
 
 @media (max-width: 960px) {
   .mobile-only { display: grid; }
-  .project-input, .divider-v, .btn span { display: none; }
-  .crs-select { max-width: 145px; font-size: 11.5px; }
+  .brand-sub, .divider-v, .proj-pill, .ribbon-label { display: none; }
+  .crs-select { max-width: 155px; font-size: 11.5px; }
+  .ribbon-btn { padding: 0 8px; font-size: 11.5px; }
 
   .sidebar {
     position: absolute;
