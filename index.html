@@ -8,7 +8,7 @@
 
   <!-- Leaflet CSS para Basemaps Satelital y OpenStreetMap -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="css/styles.css?v=20261127f" />
+  <link rel="stylesheet" href="css/styles.css?v=20261129b" />
 </head>
 <body>
   <div class="app-shell">
@@ -777,6 +777,7 @@
           <button class="bm-btn" data-bm="topo" data-i18n="bmTopo" title="Mapa Topográfico con curvas de nivel">Topo</button>
           <button class="bm-btn" data-bm="cad" data-i18n="bmCad" title="Plano CAD con cuadrícula de coordenadas">Plano CAD</button>
           <span class="bm-sep"></span>
+          <button id="btnAutoIgnSheet" class="bm-btn bm-auto-ign-btn" title="Detectar y activar automáticamente la hoja IGN Tommy Guardia donde está tu dibujo (o el centro del mapa)">🎯 Auto IGN</button>
           <button id="btnOpenIgnModal" class="bm-btn bm-ign-btn" title="Activar o subir Hojas Cartográficas IGN Tommy Guardia (1:25,000)">🗺️ Hojas IGN</button>
         </div>
 
@@ -1941,7 +1942,7 @@
       <div class="row-actions">
         <button class="btn btn-ghost" data-close="dxfDialog" data-i18n="btnCancel">Cancelar</button>
         <button id="btnDownloadPdf" type="button" class="btn btn-secondary" data-i18n="btnDownloadPdf">Descargar PDF (Plano ANATI)</button>
-        <button id="btnDownloadDxf" type="button" class="btn btn-primary" data-i18n="btnDownloadDxf">Descargar .DXF</button>
+        <button id="btnDownloadDxf" type="button" class="btn btn-primary" title="Descarga DXF AutoCAD + imágenes de Localización Regional y Detalle de Amarre en un paquete .ZIP">Descargar DXF + Imágenes (.ZIP)</button>
       </div>
     </div>
   </dialog>
@@ -1956,6 +1957,15 @@
       <p class="modal-note">
         Activa hojas georreferenciadas del <strong>IGN Tommy Guardia (1:25,000 WGS84)</strong> encima del mapa satelital o sube nuevas hojas de Chiriquí/Panamá (<strong>PDF oficial o JPG/PNG</strong>). Al exportar tu <strong>Plano ANATI en PDF</strong>, el cuadro de <em>Localización Regional</em> recortará automáticamente la hoja que cubra tu lote.
       </p>
+
+      <!-- Hoja sugerida automáticamente según ubicación del dibujo o mapa -->
+      <div id="ignSuggestedBanner" class="ign-suggested-banner mt-sm">
+        <div class="ign-sugg-text">
+          <strong id="ignSuggestedTitle">📍 Detectando hoja IGN para tu dibujo...</strong>
+          <small id="ignSuggestedSub">Activa únicamente la hoja exacta donde está el polígono sin cargar las 56 hojas.</small>
+        </div>
+        <button id="btnIgnActivateSuggested" type="button" class="btn btn-primary" style="padding:6px 11px;font-size:12px;">🎯 Activar Hoja Sugerida</button>
+      </div>
 
       <!-- Lista de hojas cargadas -->
       <div class="row-actions mt-sm" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
@@ -2116,16 +2126,16 @@
 
   <!-- Scripts (ordenados sin dependencias de bundler: funciona en servidor y local) -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="js/geodesy.js?v=20261127e"></script>
-  <script src="js/cogo.js?v=20261127e"></script>
-  <script src="js/ign.js?v=20261127f"></script>
-  <script src="js/dxf.js?v=20261127e"></script>
-  <script src="js/pdf.js?v=20261127e"></script>
-  <script src="js/io.js?v=20261127e"></script>
-  <script src="js/i18n.js?v=20261127e"></script>
-  <script src="js/map.js?v=20261127e"></script>
-  <script src="js/calculators.js?v=20261127e"></script>
-  <script src="js/share.js?v=20261127e"></script>
-  <script src="js/app.js?v=20261127e"></script>
+  <script src="js/geodesy.js?v=20261129b"></script>
+  <script src="js/cogo.js?v=20261129b"></script>
+  <script src="js/ign.js?v=20261129b"></script>
+  <script src="js/dxf.js?v=20261129b"></script>
+  <script src="js/pdf.js?v=20261129b"></script>
+  <script src="js/io.js?v=20261129b"></script>
+  <script src="js/i18n.js?v=20261129b"></script>
+  <script src="js/map.js?v=20261129b"></script>
+  <script src="js/calculators.js?v=20261129b"></script>
+  <script src="js/share.js?v=20261129b"></script>
+  <script src="js/app.js?v=20261129b"></script>
 </body>
 </html>

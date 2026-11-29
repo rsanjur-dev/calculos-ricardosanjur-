@@ -1893,23 +1893,10 @@
       anati: readAnatiForm()
     });
 
-    $('btnDownloadDxf').addEventListener('click', () => {
-      try {
-        const opts = getExportOpts();
-        const dxfContent = DXF.generateDXF(state, opts);
-        let base = ($('dxfFilename').value.trim() || 'Plano_ANATI').replace(/\.(dxf|pdf)$/i, '');
-        const filename = `${base}.dxf`;
-        IO.downloadFile(filename, dxfContent, 'application/dxf');
-        dxfDialog.close();
-        showToast(opts.layoutMode === 'anati'
-          ? `DXF ANATI "${filename}" descargado (Model 1:1 + Layout 620×470 mm)`
-          : `DXF Simple "${filename}" descargado`);
-      } catch (err) {
-        showToast(`Error al generar DXF: ${err.message}`);
-      }
-    });
-
     let lastPdfBlobUrl = null;
+    let lastDxfBlobUrl = null;
+    let lastDxfOnlyBlobUrl = null;
+
     const setDxfExportStatus = (html, isError = false) => {
       const box = $('dxfExportStatus');
       if (!box) return;
@@ -1924,6 +1911,164 @@
       box.classList.remove('hidden');
     };
 
+    const generateAnatiIgnMaps = async (opts) => {
+      if (!global.TopoIGN || state.crsMode !== 'utm') return null;
+      let maps = null;
+      if (typeof global.TopoIGN.generateAnatiMapsForPdf === 'function') {
+        maps = await global.TopoIGN.generateAnatiMapsForPdf(state.points, {
+          utmZone: state.utmZone,
+          utmHemi: state.utmHemi,
+          regionalScale: $('anatiRegScale')?.value || 'auto',
+          amarreScale: $('anatiAmarreScale')?.value || 'auto',
+          tiePoints: readAnatiTiePoints(),
+          autoDetectTies: true,
+          tieTimeoutMs: 2500,
+          regionalBoxWmm: 110,
+          regionalBoxHmm: 100,
+          amarreBoxWmm: 160,
+          amarreBoxHmm: 148
+        });
+      } else if (typeof global.TopoIGN.generateRegionalCropForPdf === 'function') {
+        const reg = await global.TopoIGN.generateRegionalCropForPdf(state.points, state.utmZone, state.utmHemi);
+        if (reg) maps = { regional: reg, amarre: null, sheetCode: reg.sheetCode, tiePoints: [] };
+      }
+      if (maps) {
+        if (maps.sheetCode) {
+          opts.anati.hojaIgn = maps.sheetCode;
+          if ($('anatiHojaIgn')) $('anatiHojaIgn').value = maps.sheetCode;
+        }
+        if (maps.tiePoints && maps.tiePoints.length > 0 && readAnatiTiePoints().length === 0) {
+          if (maps.tiePoints[0] && $('anatiTie1E')) {
+            $('anatiTie1E').value = Math.round(maps.tiePoints[0].e);
+            $('anatiTie1N').value = Math.round(maps.tiePoints[0].n);
+          }
+          if (maps.tiePoints[1] && $('anatiTie2E')) {
+            $('anatiTie2E').value = Math.round(maps.tiePoints[1].e);
+            $('anatiTie2N').value = Math.round(maps.tiePoints[1].n);
+          }
+        }
+      }
+      return maps;
+    };
+
+    $('btnDownloadDxf').addEventListener('click', async () => {
+      const btn = $('btnDownloadDxf');
+      const prevTxt = btn.textContent;
+      try {
+        btn.disabled = true;
+        const opts = getExportOpts();
+        let base = ($('dxfFilename').value.trim() || 'Plano_ANATI').replace(/\.(dxf|pdf|zip)$/i, '');
+
+        let maps = null;
+        if (opts.layoutMode === 'anati' && global.TopoIGN && state.crsMode === 'utm') {
+          btn.textContent = 'Generando DXF + mapas IGN...';
+          setDxfExportStatus('<span>⏳ Empaquetando DXF AutoCAD + Localización Regional y Detalle de Amarre en .ZIP...</span>');
+          maps = await generateAnatiIgnMaps(opts);
+        }
+
+        const regFileName = `${base}_Regional.jpg`;
+        const amaFileName = `${base}_Amarre.jpg`;
+        if (maps && maps.regional && maps.regional.jpegBytes) {
+          opts.regionalImage = {
+            filename: regFileName,
+            width: maps.regional.width,
+            height: maps.regional.height,
+            scale: maps.regional.scale,
+            sheetCode: maps.regional.sheetCode,
+            utmBounds: maps.regional.utmBounds
+          };
+        }
+        if (maps && maps.amarre && maps.amarre.jpegBytes) {
+          opts.amarreImage = {
+            filename: amaFileName,
+            width: maps.amarre.width,
+            height: maps.amarre.height,
+            scale: maps.amarre.scale,
+            utmBounds: maps.amarre.utmBounds
+          };
+        }
+
+        const dxfContent = DXF.generateDXF(state, opts);
+        const dxfFilename = opts.layoutMode === 'anati' ? `${base}_ANATI.dxf` : `${base}.dxf`;
+
+        // Guardar también enlace de solo .DXF
+        if (lastDxfOnlyBlobUrl) URL.revokeObjectURL(lastDxfOnlyBlobUrl);
+        lastDxfOnlyBlobUrl = URL.createObjectURL(new Blob([dxfContent], { type: 'application/dxf' }));
+
+        const hasRasterImgs = Boolean((opts.regionalImage && maps.regional?.jpegBytes) || (opts.amarreImage && maps.amarre?.jpegBytes));
+        if (hasRasterImgs && typeof DXF.createZipBytes === 'function') {
+          const zipEntries = [
+            { name: dxfFilename, data: dxfContent }
+          ];
+          if (maps.regional && maps.regional.jpegBytes) {
+            zipEntries.push({ name: regFileName, data: maps.regional.jpegBytes });
+          }
+          if (maps.amarre && maps.amarre.jpegBytes) {
+            zipEntries.push({ name: amaFileName, data: maps.amarre.jpegBytes });
+          }
+          zipEntries.push({
+            name: 'LEEME_AUTOCAD.txt',
+            data: [
+              'PLANO ANATI PANAMA - PAQUETE CAD (topografia.com.pa)',
+              '====================================================',
+              `Archivo CAD : ${dxfFilename} (AutoCAD AC1015 / R2000+)`,
+              maps.regional ? `Regional    : ${regFileName} (Hoja ${maps.regional.sheetCode}, 1:${maps.regional.scale})` : '',
+              maps.amarre ? `Amarre      : ${amaFileName} (1:${maps.amarre.scale})` : '',
+              '',
+              'INSTRUCCIONES:',
+              '1. Extrae TODOS los archivos de este ZIP en la misma carpeta.',
+              `2. Abre ${dxfFilename} en AutoCAD, Civil 3D, BricsCAD o QCAD.`,
+              '3. La pestana Layout1 mostrara el plano ANATI (620x470 mm) con las',
+              '   imagenes de Localizacion Regional y Detalle de Amarre ya insertadas',
+              '   y escaladas automaticamente.'
+            ].filter(Boolean).join('\r\n') + '\r\n'
+          });
+
+          const zipBytes = DXF.createZipBytes(zipEntries);
+          const zipFilename = `${base}_ANATI_CAD.zip`;
+          if (lastDxfBlobUrl) URL.revokeObjectURL(lastDxfBlobUrl);
+          lastDxfBlobUrl = URL.createObjectURL(new Blob([zipBytes], { type: 'application/zip' }));
+
+          const a = document.createElement('a');
+          a.href = lastDxfBlobUrl;
+          a.download = zipFilename;
+          a.style.display = 'none';
+          dxfDialog.appendChild(a);
+          a.click();
+          dxfDialog.removeChild(a);
+
+          const kb = Math.round(zipBytes.length / 1024);
+          const imgCnt = (maps.regional ? 1 : 0) + (maps.amarre ? 1 : 0);
+          setDxfExportStatus(`
+            <span><strong>✓ Paquete CAD .ZIP listo (${kb} KB)</strong> · DXF AC1015 + ${imgCnt} mapa(s) IGN (${maps.sheetCode || 'IGN'})</span>
+            <span class="row-actions" style="gap:6px;">
+              <a href="${lastDxfBlobUrl}" download="${zipFilename}" class="chip-btn" style="text-decoration:none;background:#059669;color:#fff;border-color:#059669;font-weight:700;">⬇ Guardar .ZIP</a>
+              <a href="${lastDxfOnlyBlobUrl}" download="${dxfFilename}" class="chip-btn" style="text-decoration:none;">Solo .DXF</a>
+            </span>
+          `);
+          showToast(`Paquete CAD "${zipFilename}" generado (${kb} KB · DXF + ${imgCnt} mapas IGN)`);
+        } else {
+          IO.downloadFile(dxfFilename, dxfContent, 'application/dxf');
+          setDxfExportStatus(`
+            <span><strong>✓ DXF listo</strong> · ${dxfFilename}</span>
+            <span class="row-actions" style="gap:6px;">
+              <a href="${lastDxfOnlyBlobUrl}" download="${dxfFilename}" class="chip-btn" style="text-decoration:none;background:#059669;color:#fff;border-color:#059669;font-weight:700;">⬇ Guardar .DXF</a>
+            </span>
+          `);
+          showToast(opts.layoutMode === 'anati'
+            ? `DXF ANATI "${dxfFilename}" descargado (Model 1:1 + Layout 620×470 mm)`
+            : `DXF Simple "${dxfFilename}" descargado`);
+        }
+      } catch (err) {
+        console.error('Error al generar DXF/ZIP:', err);
+        setDxfExportStatus(`<span><strong>⚠ Error al generar DXF:</strong> ${err.message}</span>`, true);
+        showToast(`Error al generar DXF: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevTxt;
+      }
+    });
+
     $('btnDownloadPdf').addEventListener('click', async () => {
       const btn = $('btnDownloadPdf');
       const prevTxt = btn.textContent;
@@ -1935,44 +2080,10 @@
         const opts = getExportOpts();
 
         // Generar Localización Regional (1:25k / 1:40k) + Detalle de Amarre (1:10k / 1:15k) con Hojas IGN Tommy Guardia
-        if (global.TopoIGN && state.crsMode === 'utm') {
-          let maps = null;
-          if (typeof global.TopoIGN.generateAnatiMapsForPdf === 'function') {
-            maps = await global.TopoIGN.generateAnatiMapsForPdf(state.points, {
-              utmZone: state.utmZone,
-              utmHemi: state.utmHemi,
-              regionalScale: $('anatiRegScale')?.value || 'auto',
-              amarreScale: $('anatiAmarreScale')?.value || 'auto',
-              tiePoints: readAnatiTiePoints(),
-              autoDetectTies: true,
-              tieTimeoutMs: 2500,
-              regionalBoxWmm: 110,
-              regionalBoxHmm: 100,
-              amarreBoxWmm: 160,
-              amarreBoxHmm: 148
-            });
-          } else if (typeof global.TopoIGN.generateRegionalCropForPdf === 'function') {
-            const reg = await global.TopoIGN.generateRegionalCropForPdf(state.points, state.utmZone, state.utmHemi);
-            if (reg) maps = { regional: reg, amarre: null, sheetCode: reg.sheetCode, tiePoints: [] };
-          }
-          if (maps) {
-            if (maps.regional) opts.regionalCrop = maps.regional;
-            if (maps.amarre) opts.amarreCrop = maps.amarre;
-            if (maps.sheetCode) {
-              opts.anati.hojaIgn = maps.sheetCode;
-              if ($('anatiHojaIgn')) $('anatiHojaIgn').value = maps.sheetCode;
-            }
-            if (maps.tiePoints && maps.tiePoints.length > 0 && readAnatiTiePoints().length === 0) {
-              if (maps.tiePoints[0] && $('anatiTie1E')) {
-                $('anatiTie1E').value = Math.round(maps.tiePoints[0].e);
-                $('anatiTie1N').value = Math.round(maps.tiePoints[0].n);
-              }
-              if (maps.tiePoints[1] && $('anatiTie2E')) {
-                $('anatiTie2E').value = Math.round(maps.tiePoints[1].e);
-                $('anatiTie2N').value = Math.round(maps.tiePoints[1].n);
-              }
-            }
-          }
+        const maps = await generateAnatiIgnMaps(opts);
+        if (maps) {
+          if (maps.regional) opts.regionalCrop = maps.regional;
+          if (maps.amarre) opts.amarreCrop = maps.amarre;
         }
         const pdfBytes = global.TopoPDF.generateAnatiPDF(state, opts);
         let base = ($('dxfFilename').value.trim() || 'Plano_ANATI').replace(/\.(dxf|pdf)$/i, '');
@@ -2109,6 +2220,100 @@
     }
 
     if (IGN) {
+      // Detectar automáticamente qué hoja(s) IGN cubren el polígono actual o el centro del mapa
+      const detectSuggestedIgnSheets = () => {
+        if (state.crsMode === 'local') return { sheets: [], source: 'local' };
+        const validPts = (state.points || []).filter(p => Geo && Geo.isPlausibleUtm(p.e, p.n));
+        if (validPts.length > 0 && Geo) {
+          let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+          for (const p of validPts) {
+            const g = Geo.utmToLatLon(p.e, p.n, state.utmZone, state.utmHemi, 'WGS84');
+            if (g.lat < minLat) minLat = g.lat;
+            if (g.lat > maxLat) maxLat = g.lat;
+            if (g.lon < minLon) minLon = g.lon;
+            if (g.lon > maxLon) maxLon = g.lon;
+          }
+          const pad = 0.0018; // ~200 m de holgura por si el lote colinda con otra hoja
+          const hits = IGN.findCoveringSheetsInBounds({
+            south: minLat - pad,
+            north: maxLat + pad,
+            west: minLon - pad,
+            east: maxLon + pad
+          });
+          return { sheets: hits, source: 'dibujo' };
+        }
+        const center = mapEngine && mapEngine.getCenterLatLng ? mapEngine.getCenterLatLng() : null;
+        if (center) {
+          const sh = IGN.findCoveringSheet(center.lat, center.lon);
+          return { sheets: sh ? [sh] : [], source: 'mapa' };
+        }
+        return { sheets: [], source: 'mapa' };
+      };
+
+      const updateSuggestedIgnBanner = () => {
+        const res = detectSuggestedIgnSheets();
+        const titleEl = $('ignSuggestedTitle');
+        const subEl = $('ignSuggestedSub');
+        const btnEl = $('btnIgnActivateSuggested');
+        const quickBtn = $('btnAutoIgnSheet');
+
+        if (res.source === 'local') {
+          if (titleEl) titleEl.textContent = '📍 Sistema Local activo (sin coordenadas geográficas)';
+          if (subEl) subEl.textContent = 'Cambia a UTM WGS84 Zona 17N/18N para detectar automáticamente la hoja IGN.';
+          if (btnEl) btnEl.disabled = true;
+          return res;
+        }
+
+        if (res.sheets.length > 0) {
+          const names = res.sheets.map(s => `${s.code} (${s.name})`).join(' · ');
+          const where = res.source === 'dibujo' ? 'tu dibujo' : 'el centro del mapa';
+          if (titleEl) titleEl.textContent = `📍 Hoja sugerida para ${where}: ${names}`;
+          if (subEl) subEl.textContent = res.sheets.length === 1
+            ? 'Pulsa el botón para activar únicamente esta hoja sin cargar las demás.'
+            : `Tu polígono toca ${res.sheets.length} hojas contiguas; se activarán automáticamente para cubrirlo completo.`;
+          if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.textContent = res.sheets.length === 1
+              ? `🎯 Activar ${res.sheets[0].code}`
+              : `🎯 Activar ${res.sheets.length} Hojas`;
+          }
+          if (quickBtn) quickBtn.title = `Activar automáticamente la hoja IGN sugerida: ${names}`;
+        } else {
+          if (titleEl) titleEl.textContent = '📍 Ubicación fuera de las 56 hojas IGN de Chiriquí';
+          if (subEl) subEl.textContent = 'Puedes subir el PDF oficial IGN de esa zona en la sección 2 de abajo.';
+          if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.textContent = 'Sin hoja local';
+          }
+        }
+        return res;
+      };
+
+      const activateSuggestedIgnSheets = (closeModal = false) => {
+        if (state.crsMode === 'local') {
+          return showToast('Cambia a UTM WGS84 (Zona 17N/18N) para activar hojas IGN Tommy Guardia.');
+        }
+        const res = updateSuggestedIgnBanner();
+        if (!res.sheets || res.sheets.length === 0) {
+          return showToast('Esta zona está fuera de las 56 hojas de Chiriquí cargadas. Puedes subir tu hoja PDF en "Hojas IGN".', 4500);
+        }
+        const wantedIds = new Set(res.sheets.map(s => s.id));
+        IGN.getSheets().forEach(s => IGN.setSheetEnabled(s.id, wantedIds.has(s.id)));
+        // Asegurar basemap geográfico si estaba en Plano CAD
+        if (mapEngine && mapEngine.basemap === 'cad') {
+          document.querySelectorAll('.bm-btn[data-bm]').forEach(b => b.classList.toggle('active', b.dataset.bm === 'satellite'));
+          mapEngine.setBasemap('satellite');
+        }
+        syncIgnMapOverlay();
+        renderIgnSheetsList();
+        if (closeModal && ignDialog.open) ignDialog.close();
+        const names = res.sheets.map(s => `${s.code} — ${s.name}`).join(', ');
+        showToast(`✓ Hoja IGN activada: ${names}`, 4000);
+      };
+
+      $('btnAutoIgnSheet')?.addEventListener('click', () => activateSuggestedIgnSheets(false));
+      $('btnIgnActivateSuggested')?.addEventListener('click', () => activateSuggestedIgnSheets(true));
+
       // Poblar selector de cuadrantes IGN de Chiriquí
       const qSel = $('ignQuadrantSelect');
       IGN.CHIRIQUI_QUADRANTS.forEach((q, idx) => {
@@ -2130,6 +2335,7 @@
       });
 
       $('btnOpenIgnModal').addEventListener('click', () => {
+        updateSuggestedIgnBanner();
         renderIgnSheetsList();
         syncIgnMapOverlay();
         ignDialog.showModal();

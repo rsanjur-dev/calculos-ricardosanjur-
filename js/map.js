@@ -413,6 +413,12 @@
       this.map.fitBounds([[bounds.south, bounds.west], [bounds.north, bounds.east]], { padding: [30, 30] });
     }
 
+    getCenterLatLng() {
+      if (!this.map || !this.leafletAvailable) return null;
+      const c = this.map.getCenter();
+      return c ? { lat: c.lat, lon: c.lng } : null;
+    }
+
     setLabelsVisible(visible) {
       this.showLabels = visible;
       this.render(this.lastData);

@@ -1194,6 +1194,41 @@ dialog.modal::backdrop {
   color: var(--sky);
 }
 
+.bm-auto-ign-btn {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.bm-auto-ign-btn:hover {
+  background: rgba(0, 229, 160, 0.16);
+  color: var(--accent);
+}
+
+.ign-suggested-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  background: rgba(0, 229, 160, 0.08);
+  border: 1px solid rgba(0, 229, 160, 0.38);
+  border-radius: var(--radius-sm);
+}
+
+.ign-sugg-text strong {
+  display: block;
+  font-size: 12.5px;
+  color: var(--accent);
+}
+
+.ign-sugg-text small {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
 .share-url-box {
   font-family: var(--font-mono);
   font-size: 11.5px;
