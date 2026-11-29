@@ -9,7 +9,7 @@ mkdir -p public
 cp index.html ejemplo_panama.csv public/
 cp -R css js assets public/
 
-for f in robots.txt _headers; do
+for f in robots.txt _headers MANUAL.md; do
   if [ -f "$f" ]; then
     cp "$f" public/
   fi

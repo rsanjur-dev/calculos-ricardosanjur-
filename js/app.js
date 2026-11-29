@@ -2009,7 +2009,7 @@
           zipEntries.push({
             name: 'LEEME_AUTOCAD.txt',
             data: [
-              'PLANO ANATI PANAMA - PAQUETE CAD (topografia.com.pa)',
+              'PLANO ANATI PANAMA - PAQUETE CAD (calculos.ricardosanjur.com)',
               '====================================================',
               `Archivo CAD : ${dxfFilename} (AutoCAD AC1015 / R2000+)`,
               maps.regional ? `Regional    : ${regFileName} (Hoja ${maps.regional.sheetCode}, 1:${maps.regional.scale})` : '',
@@ -2636,7 +2636,7 @@
           $('shareUrlMeta').textContent = `✓ Enlace listo (${res.length} caracteres · compresión ${res.method}) · ${state.points.length} pts · ${areaTxt}${ignNote}`;
         }
         if ($('btnShareWhatsApp')) {
-          const waText = `📐 Te comparto el plano interactivo "${state.projectName}" (${state.points.length} vértices · ${areaTxt}) en topografia.com.pa:\n${res.url}`;
+          const waText = `📐 Te comparto el plano interactivo "${state.projectName}" (${state.points.length} vértices · ${areaTxt}) en calculos.ricardosanjur.com:\n${res.url}`;
           $('btnShareWhatsApp').href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
         }
       } catch (err) {
@@ -2823,6 +2823,69 @@
       global.addEventListener('hashchange', () => {
         if (tryLoadFromUrlHash) tryLoadFromUrlHash();
       });
+    }
+
+    // ==================== CENTRO DE AYUDA Y MANUAL INTERACTIVO ====================
+    const helpDialog = $('helpDialog');
+    if (helpDialog) {
+      let activeHelpTab = 'start';
+      const setHelpTab = (tabId) => {
+        activeHelpTab = tabId;
+        helpDialog.querySelectorAll('.help-tab-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.helpTab === tabId);
+        });
+        helpDialog.querySelectorAll('.help-pane').forEach(p => {
+          p.classList.remove('search-visible');
+          p.classList.toggle('active', p.dataset.helpPane === tabId);
+        });
+        helpDialog.querySelectorAll('[data-help-item]').forEach(el => el.classList.remove('hidden'));
+      };
+
+      const filterHelp = (queryRaw) => {
+        const q = String(queryRaw || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const countEl = $('helpSearchCount');
+        if (!q) {
+          if (countEl) countEl.textContent = '';
+          setHelpTab(activeHelpTab);
+          return;
+        }
+        let hits = 0;
+        helpDialog.querySelectorAll('.help-pane').forEach(pane => {
+          let paneHits = 0;
+          pane.querySelectorAll('[data-help-item]').forEach(item => {
+            const norm = item.textContent.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const ok = norm.includes(q);
+            item.classList.toggle('hidden', !ok);
+            if (ok) {
+              paneHits++;
+              hits++;
+              if (item.tagName === 'DETAILS') item.open = true;
+            }
+          });
+          pane.classList.remove('active');
+          pane.classList.toggle('search-visible', paneHits > 0);
+        });
+        if (countEl) {
+          countEl.textContent = hits > 0 ? `${hits} resultado(s)` : 'Sin coincidencias';
+        }
+      };
+
+      $('btnOpenHelp')?.addEventListener('click', () => {
+        if ($('helpSearchInput')) $('helpSearchInput').value = '';
+        if ($('helpSearchCount')) $('helpSearchCount').textContent = '';
+        setHelpTab(activeHelpTab);
+        helpDialog.showModal();
+      });
+
+      $('helpTabs')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.help-tab-btn');
+        if (!btn) return;
+        if ($('helpSearchInput')) $('helpSearchInput').value = '';
+        if ($('helpSearchCount')) $('helpSearchCount').textContent = '';
+        setHelpTab(btn.dataset.helpTab);
+      });
+
+      $('helpSearchInput')?.addEventListener('input', (e) => filterHelp(e.target.value));
     }
 
     // Cerrar modales

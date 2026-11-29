@@ -150,9 +150,10 @@ html, body {
 
 .brand-domain {
   font-weight: 800;
-  font-size: 14px;
+  font-size: 13px;
   letter-spacing: -0.02em;
   color: var(--text-main);
+  white-space: nowrap;
 }
 
 .brand-sub {
@@ -1229,6 +1230,170 @@ dialog.modal::backdrop {
   margin-top: 2px;
 }
 
+.help-pill-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.1);
+  color: var(--sky);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s, border-color 0.14s;
+}
+
+.help-pill-btn:hover {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: var(--sky);
+}
+
+.help-modal-body {
+  max-height: 74vh;
+}
+
+.help-search-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.help-search-row input {
+  flex: 1;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-main);
+  padding: 7px 11px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.help-search-row input:focus {
+  border-color: var(--border-focus);
+}
+
+.help-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+
+.help-tab-btn {
+  appearance: none;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+
+.help-tab-btn:hover {
+  color: var(--text-main);
+  border-color: var(--sky);
+}
+
+.help-tab-btn.active {
+  background: rgba(0, 229, 160, 0.14);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.help-pane {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.help-pane.active,
+.help-pane.search-visible {
+  display: flex;
+}
+
+.help-card {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+
+.help-card h4 {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  color: var(--accent);
+}
+
+.help-steps, .help-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-main);
+}
+
+.help-card code, .faq-item code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  background: rgba(56, 189, 248, 0.12);
+  color: var(--sky);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.help-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.faq-item {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+}
+
+.faq-item summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--text-main);
+  list-style: none;
+}
+
+.faq-item summary::before {
+  content: '▸ ';
+  color: var(--accent);
+}
+
+.faq-item[open] summary::before {
+  content: '▾ ';
+}
+
+.faq-item p {
+  margin: 7px 0 2px;
+  font-size: 12.2px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
 .share-url-box {
   font-family: var(--font-mono);
   font-size: 11.5px;
@@ -1365,9 +1530,16 @@ dialog.modal::backdrop {
 
 @media (max-width: 960px) {
   .mobile-only { display: grid; }
-  .brand-sub, .divider-v, .proj-pill, .ribbon-label { display: none; }
+  .brand-sub, .divider-v, .proj-pill, .ribbon-label, .help-pill-btn span { display: none; }
   .crs-select { max-width: 155px; font-size: 11.5px; }
   .ribbon-btn { padding: 0 8px; font-size: 11.5px; }
+}
+
+@media (max-width: 780px) {
+  .topbar-center { display: none; }
+}
+
+@media (max-width: 960px) {
 
   .sidebar {
     position: absolute;

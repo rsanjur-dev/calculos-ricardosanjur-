@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>topografia.com.pa — Calculadora Gráfica COGO y Exportador DXF</title>
+  <title>calculos.ricardosanjur.com — Calculadora Gráfica COGO y Planos ANATI</title>
   <meta name="description" content="Calculadora gráfica COGO para topógrafos en Panamá: rumbo y distancia, poligonales, intersecciones, curvas horizontales, mapa satelital y StreetMap, importación CSV/TXT y exportación DXF con cuadro de datos de campo." />
 
   <link rel="canonical" href="https://calculos.ricardosanjur.com/" />
@@ -16,7 +16,7 @@
 
   <!-- Leaflet CSS para Basemaps Satelital y OpenStreetMap -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="css/styles.css?v=20261129b" />
+  <link rel="stylesheet" href="css/styles.css?v=20261129f" />
 </head>
 <body>
   <div class="app-shell">
@@ -37,7 +37,7 @@
               </svg>
             </div>
             <div class="brand-text">
-              <span class="brand-domain">topografia.com.pa</span>
+              <span class="brand-domain">calculos.ricardosanjur.com</span>
               <span class="brand-sub" data-i18n="brandSub">Calculadora Gráfica COGO</span>
             </div>
           </div>
@@ -63,6 +63,10 @@
         </div>
 
         <div class="topbar-right">
+          <button id="btnOpenHelp" class="help-pill-btn" title="Manual de uso, guía rápida y preguntas frecuentes (Ayuda)" aria-label="Ayuda y Manual">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>Ayuda</span>
+          </button>
           <button id="btnLangToggle" class="icon-btn lang-btn" title="Switch interface to English" aria-label="Cambiar idioma">EN</button>
           <button id="btnThemeToggle" class="icon-btn" title="Cambiar tema Claro (Campo) / Oscuro (CAD)" aria-label="Cambiar tema">
             <svg id="iconSun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
@@ -2064,7 +2068,7 @@
     </div>
     <div class="modal-body">
       <p class="modal-note">
-        Cualquier persona que abra este enlace verá <strong>exactamente tu polígono, medidas, área, lotes y capas</strong> de forma dinámica en <strong>topografia.com.pa</strong>, pudiendo cambiar el mapa base, activar hojas IGN o descargar el PDF/DXF. Los datos viajan comprimidos en el propio link (<strong>sin servidor externo y sin caducidad</strong>).
+        Cualquier persona que abra este enlace verá <strong>exactamente tu polígono, medidas, área, lotes y capas</strong> de forma dinámica en <strong>calculos.ricardosanjur.com</strong>, pudiendo cambiar el mapa base, activar hojas IGN o descargar el PDF/DXF. Los datos viajan comprimidos en el propio link (<strong>sin servidor externo y sin caducidad</strong>).
       </p>
 
       <div class="row-actions mt-sm" style="flex-wrap:wrap;gap:14px;">
@@ -2129,6 +2133,152 @@
     </div>
   </dialog>
 
+  <!-- ==================== MODAL CENTRO DE AYUDA Y MANUAL INTERACTIVO ==================== -->
+  <dialog id="helpDialog" class="modal modal-wide">
+    <div class="modal-head">
+      <h2>📘 Manual de Usuario y Ayuda · calculos.ricardosanjur.com</h2>
+      <button class="icon-btn modal-close" data-close="helpDialog" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-body help-modal-body">
+      <div class="help-search-row">
+        <input id="helpSearchInput" type="search" placeholder="🔍 Buscar tema o pregunta (ej. ANATI, Auto IGN, DXF, ZIP, Bowditch, Helmert, Factor de escala, WhatsApp)..." />
+        <span id="helpSearchCount" class="muted-meta"></span>
+      </div>
+
+      <div id="helpTabs" class="help-tabs mt-xs" role="tablist">
+        <button type="button" class="help-tab-btn active" data-help-tab="start">🚀 Inicio Rápido</button>
+        <button type="button" class="help-tab-btn" data-help-tab="cogo">📐 Poligonal y COGO</button>
+        <button type="button" class="help-tab-btn" data-help-tab="anati">🗺️ IGN y Planos ANATI</button>
+        <button type="button" class="help-tab-btn" data-help-tab="calcs">🛰️ Calculadoras</button>
+        <button type="button" class="help-tab-btn" data-help-tab="faq">🔗 Compartir y FAQ</button>
+      </div>
+
+      <!-- TAB 1: INICIO RÁPIDO -->
+      <section class="help-pane active" data-help-pane="start">
+        <div class="help-card" data-help-item>
+          <h4>🎯 Cómo generar tu primer plano ANATI en 4 pasos</h4>
+          <ol class="help-steps">
+            <li><strong>Elige la proyección</strong> arriba: <code>UTM WGS84 · Zona 17N</code> (Chiriquí, Veraguas, Azuero, Coclé, Colón, Panamá), <code>Zona 18N</code> (Darién / Panamá Este) o <code>Sistema Local</code> (Estación Total arbitraria).</li>
+            <li><strong>Ingresa tu polígono</strong>: pulsa <code>Dibujar en Mapa</code> para marcar esquinas sobre el satélite, escribe rumbos/distancias en <em>Poligonal</em>, o sube tu archivo de campo con <code>Importar CSV/TXT</code>.</li>
+            <li><strong>Enciende la hoja cartográfica</strong>: pulsa <code>🎯 Auto IGN</code> encima del mapa para activar automáticamente la hoja Tommy Guardia 1:25,000 exacta de tu lote.</li>
+            <li><strong>Exporta tu plano</strong>: pulsa <code>Plano DXF / PDF</code>, completa el pie de plano y descarga el <strong>PDF Vectorial ANATI</strong> o el <strong>paquete .ZIP (DXF AutoCAD + imágenes)</strong>.</li>
+          </ol>
+        </div>
+
+        <div class="help-card" data-help-item>
+          <h4>🧭 Mapa de la interfaz (estilo AutoCAD de 2 niveles)</h4>
+          <ul class="help-list">
+            <li><strong>Barra superior</strong>: cambia entre <code>COGO Gráfico</code> y <code>Calculadoras</code>, edita el nombre del plano, elige proyección, idioma (<code>EN/ES</code>) o modo <strong>Claro</strong> (ideal bajo el sol en campo) / <strong>Oscuro</strong> (CAD).</li>
+            <li><strong>Cinta CAD</strong>: agrupada en <em>ARCHIVO</em> (<code>Mis Planos</code>, <code>Importar</code>, <code>Ejemplo</code>, <code>Limpiar</code>), <em>DIBUJO</em> (<code>Dibujar en Mapa</code>, <code>Editar Puntos</code>) y <em>SALIDA</em> (<code>Compartir Link</code>, <code>Plano DXF / PDF</code>).</li>
+            <li><strong>Barra flotante del mapa</strong>: cambia entre <em>Satelital</em>, <em>Híbrido</em>, <em>StreetMap</em>, <em>Topo</em>, <em>Plano CAD</em>, <code>🎯 Auto IGN</code> y <code>🗺️ Hojas IGN</code>.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- TAB 2: POLIGONAL Y COGO -->
+      <section class="help-pane" data-help-pane="cogo">
+        <div class="help-card" data-help-item>
+          <h4>📐 Ingreso por Rumbo, Azimut, Coordenadas o Importación CSV/TXT</h4>
+          <ul class="help-list">
+            <li><strong>Punto inicial</strong>: escribe Este y Norte o pulsa <code>📍 Elegir en mapa</code> para capturarlo con un clic.</li>
+            <li><strong>Entrada rápida de rumbo</strong>: puedes escribir directamente <code>N 45 30 15 E</code> o <code>S 12°05'30" W</code> en lugar de llenar casilla por casilla.</li>
+            <li><strong>Importar CSV/TXT</strong>: admite formatos <code>PNEZD</code>, <code>PENZD</code>, <code>NEZ</code>, <code>ENZ</code>, <code>NE</code> y <code>EN</code> (archivos o texto pegado desde Excel).</li>
+            <li><strong>Editar Puntos</strong>: activa el botón en la cinta CAD para arrastrar cualquier vértice sobre el mapa y recalcular área/rumbos en tiempo real.</li>
+          </ul>
+        </div>
+
+        <div class="help-card" data-help-item>
+          <h4>⚖️ Cierre de Poligonal (Bowditch) y Herramientas COGO</h4>
+          <ul class="help-list">
+            <li><strong>Ajuste Bowditch</strong>: calcula el error lineal (<code>ΔE</code>, <code>ΔN</code>), precisión (<code>1 : X,XXX</code>) y compensa automáticamente la poligonal cerrada.</li>
+            <li><strong>División de Lotes</strong>: subdivide un terreno en <code>N</code> lotes de <strong>área exactamente igual</strong> y genera cuadros de datos individuales para cada lote en el mapa, PDF y DXF.</li>
+            <li><strong>Otras herramientas COGO</strong>: Inverso, Directo/Radiación, Intersecciones (Rumbo–Rumbo, Dist.–Dist., Rumbo–Dist.), Estación/Offset, Subdividir línea, Curva Horizontal Simple, Girar/Trasladar polígono y Ajuste Helmert 2D.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- TAB 3: HOJAS IGN Y PLANOS ANATI -->
+      <section class="help-pane" data-help-pane="anati">
+        <div class="help-card" data-help-item>
+          <h4>🗺️ Hojas IGN Tommy Guardia (56 hojas de Chiriquí en 3600×2418 px)</h4>
+          <ul class="help-list">
+            <li><strong>Botón <code>🎯 Auto IGN</code></strong>: detecta automáticamente la(s) hoja(s) donde cae tu polígono (o el centro del mapa) y enciende solo esas sin saturar el navegador.</li>
+            <li><strong>Opacidad en vivo</strong>: desliza la barra <code>IGN</code> sobre el mapa para transparentar la hoja sobre la imagen satelital y verificar calles y linderos.</li>
+            <li><strong>Subir hojas de otras provincias</strong>: en <code>🗺️ Hojas IGN</code> puedes subir PDFs oficiales IGN o imágenes JPG/PNG ingresando sus 4 esquinas Lat/Lon; se guardan localmente en tu navegador.</li>
+          </ul>
+        </div>
+
+        <div class="help-card" data-help-item>
+          <h4>📄 Plano Oficial ANATI (PDF Vectorial y Paquete AutoCAD DXF .ZIP)</h4>
+          <ul class="help-list">
+            <li><strong>Pie de Plano ANATI</strong>: incluye espacio de aprobación, múltiples <strong>Propietarios y Adquirientes</strong> (con cédula y rol), sello exacto <strong>10×10 cm</strong>, escalas oficiales ANATI, <code>DETALLE DE AREAS</code> en formato resta y notas con <em>Plano de Referencia</em> y <em>Fecha de Aprobación</em>.</li>
+            <li><strong>🛣️ Colindantes y Calles</strong>: marca qué lados colindan con calle (dibuja a escala real el ancho de servidumbre, rodadura y material: asfalto, concreto, tierra) o con fincas vecinas (Folio Real, Código de Ubicación, Propietario).</li>
+            <li><strong>Localización Regional (1:25k/1:40k) y Detalle de Amarre (1:10k/1:15k)</strong>: recorta automáticamente la hoja IGN, numera vértices y coloca <strong>2 intersecciones viales</strong> (autodetectadas o marcadas con <code>📍 Elegir en mapa</code>) evitando traslapes entre cajas y flechas.</li>
+            <li><strong>Descargar DXF + Imágenes (.ZIP)</strong>: entrega el plano en formato <strong>AutoCAD AC1015</strong> (Model 1:1 UTM + <code>Layout1</code> 620×470 mm) junto a las imágenes JPG de Regional y Amarre ya vinculadas. <em>Descomprime todo el ZIP en una misma carpeta antes de abrir el .DXF.</em></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- TAB 4: CALCULADORAS GEODÉSICAS -->
+      <section class="help-pane" data-help-pane="calcs">
+        <div class="help-card" data-help-item>
+          <h4>🛰️ Suite de 7 Calculadoras Geodésicas y GNSS</h4>
+          <ul class="help-list">
+            <li><strong>1. UTM ↔ Geográficas</strong>: conversión WGS84 con Grados Decimales y <code>G° M' S"</code> + mini-mapa clicable.</li>
+            <li><strong>2. ECEF (X, Y, Z) ↔ UTM</strong>: coordenadas geocéntricas 3D para vectores GNSS/SIRGAS.</li>
+            <li><strong>3. Datum NAD27 ↔ WGS84</strong>: parámetros oficiales NIMA/DMA para <strong>Panamá (EPSG:1171)</strong>, <strong>Zona del Canal (EPSG:1170)</strong>, CONUS o personalizado.</li>
+            <li><strong>4. DD ↔ G° M' S"</strong>: conversor angular rápido.</li>
+            <li><strong>5. Calendario GPS / GNSS</strong>: calcula DOY, Semana GPS, SOW, Día Juliano y nombres RINEX/SP3 con calendario interactivo.</li>
+            <li><strong>6. Ajuste Helmert 2D</strong>: reproyecta levantamientos locales de Estación Total a UTM oficial por Mínimos Cuadrados (con RMSE y carga directa al mapa COGO).</li>
+            <li><strong>7. Factor de Escala Combinado (CSF)</strong>: calcula <code>k</code>, Factor de Elevación y <code>CSF = k × FE</code>, con conversor por lotes <strong>UTM ↔ Terreno</strong> para replanteo.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- TAB 5: COMPARTIR Y PREGUNTAS FRECUENTES -->
+      <section class="help-pane" data-help-pane="faq">
+        <div class="help-card" data-help-item>
+          <h4>💾 Mis Planos y 🔗 Enlaces Compartibles Interactivos</h4>
+          <ul class="help-list">
+            <li><strong>Mis Planos</strong>: guarda múltiples levantamientos en tu navegador para abrirlos luego o generar respaldos <code>.topo.json</code>.</li>
+            <li><strong>Compartir Link</strong>: genera un enlace comprimido (<code>#p=z...</code>) que puedes enviar por WhatsApp; quien lo abre ve el polígono dinámicamente, puede cambiar mapas base, activar hojas IGN y bajar PDF/DXF sin que tus datos pasen por ningún servidor.</li>
+          </ul>
+        </div>
+
+        <div class="help-faq-list">
+          <details class="faq-item" data-help-item open>
+            <summary>¿Por qué al abrir el .DXF en AutoCAD no se ven las imágenes de Localización y Amarre?</summary>
+            <p>Asegúrate de <strong>extraer todos los archivos del .ZIP en una misma carpeta</strong> antes de abrir el <code>.dxf</code> (no lo abras desde adentro de la vista previa del ZIP). Las imágenes están vinculadas por ruta relativa en la pestaña <code>Layout1</code>.</p>
+          </details>
+          <details class="faq-item" data-help-item>
+            <summary>¿Por qué no puedo activar el mapa Satelital ni las hojas IGN?</summary>
+            <p>Revisa el selector de proyección arriba: si dice <code>Sistema Local (Plano CAD)</code> solo se muestra cuadrícula CAD. Cámbialo a <code>UTM WGS84 · Zona 17N</code> (o <code>18N</code>).</p>
+          </details>
+          <details class="faq-item" data-help-item>
+            <summary>¿Cómo marco exactamente las 2 intersecciones de calles para el Detalle de Amarre?</summary>
+            <p>Pulsa <code>🎯 Auto IGN</code> para ver la hoja cartográfica sobre el mapa, abre <code>Plano DXF / PDF</code>, baja a <em>Localización Regional y Detalle de Amarre</em> y haz clic en <code>📍 Elegir en mapa</code> en Intersección 1 e Intersección 2.</p>
+          </details>
+          <details class="faq-item" data-help-item>
+            <summary>¿Mis levantamientos o datos de clientes se envían a algún servidor?</summary>
+            <p>No. La plataforma es 100% privada y corre localmente en tu navegador (<code>localStorage</code> e <code>IndexedDB</code>). Los enlaces compartibles viajan comprimidos únicamente dentro de la propia URL.</p>
+          </details>
+          <details class="faq-item" data-help-item>
+            <summary>Mi finca está fuera de Chiriquí, ¿puedo usar hojas del IGN Tommy Guardia?</summary>
+            <p>Sí. En <code>🗺️ Hojas IGN</code> → sección <em>2. Subir Nueva Hoja IGN</em> puedes cargar cualquier hoja PDF oficial o JPG/PNG de otra provincia indicando sus 4 esquinas geográficas (Sur, Norte, Oeste, Este).</p>
+          </details>
+          <details class="faq-item" data-help-item>
+            <summary>No veo las actualizaciones recientes en la web</summary>
+            <p>Presiona <code>Ctrl + F5</code> (Windows) o <code>Cmd + Shift + R</code> (Mac) para forzar la recarga sin caché del navegador.</p>
+          </details>
+        </div>
+      </section>
+    </div>
+    <div class="modal-foot">
+      <a href="MANUAL.md" target="_blank" rel="noopener" class="chip-btn" style="text-decoration:none;">📄 Abrir Manual Completo (MANUAL.md)</a>
+      <button class="btn btn-primary" data-close="helpDialog">Entendido</button>
+    </div>
+  </dialog>
+
   <!-- Toast de notificaciones -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
@@ -2136,14 +2286,14 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="js/geodesy.js?v=20261129b"></script>
   <script src="js/cogo.js?v=20261129b"></script>
-  <script src="js/ign.js?v=20261129b"></script>
-  <script src="js/dxf.js?v=20261129b"></script>
-  <script src="js/pdf.js?v=20261129b"></script>
+  <script src="js/ign.js?v=20261129e"></script>
+  <script src="js/dxf.js?v=20261129d"></script>
+  <script src="js/pdf.js?v=20261129d"></script>
   <script src="js/io.js?v=20261129b"></script>
   <script src="js/i18n.js?v=20261129b"></script>
   <script src="js/map.js?v=20261129b"></script>
   <script src="js/calculators.js?v=20261129b"></script>
-  <script src="js/share.js?v=20261129b"></script>
-  <script src="js/app.js?v=20261129b"></script>
+  <script src="js/share.js?v=20261129d"></script>
+  <script src="js/app.js?v=20261129f"></script>
 </body>
 </html>

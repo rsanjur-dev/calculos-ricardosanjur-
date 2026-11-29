@@ -1586,7 +1586,7 @@
     y -= titleH;
 
     dxf.addRect('TOPO_CUADRO_DATOS', x0, y - subH, x0 + totalW, y);
-    dxf.addText('TOPO_CUADRO_TEXTO', `SISTEMA: ${cfg.crsLabel}   |   TOPOGRAFIA.COM.PA`, x0 + totalW / 2, y - subH / 2, th * 0.85, 0, 1, 2);
+    dxf.addText('TOPO_CUADRO_TEXTO', `SISTEMA: ${cfg.crsLabel}   |   CALCULOS.RICARDOSANJUR.COM`, x0 + totalW / 2, y - subH / 2, th * 0.85, 0, 1, 2);
     y -= subH;
 
     const headerTop = y;
