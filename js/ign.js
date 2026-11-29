@@ -94,7 +94,10 @@
     ...BUILTIN_SHEETS.map(s => ({ code: s.code, name: s.name, south: s.bounds.south, north: s.bounds.north, west: s.bounds.west, east: s.bounds.east }))
   ];
 
-  let sheets = BUILTIN_SHEETS.map(s => ({ ...s }));
+  const IGN_ASSET_VER = '20261129';
+  const withAssetVer = (s) => ({ ...s, url: s.builtin ? `${s.url}?v=${IGN_ASSET_VER}` : s.url });
+
+  let sheets = BUILTIN_SHEETS.map(withAssetVer);
   let globalOpacity = 0.85;
   let dbPromise = null;
   let pdfJsLoaded = false;
@@ -126,7 +129,7 @@
       const req = store.getAll();
       req.onsuccess = () => {
         const userSheets = (req.result || []).map(s => ({ ...s, builtin: false }));
-        sheets = [...BUILTIN_SHEETS.map(s => ({ ...s })), ...userSheets];
+        sheets = [...BUILTIN_SHEETS.map(withAssetVer), ...userSheets];
         resolve(sheets);
       };
       req.onerror = () => resolve(sheets);
@@ -693,14 +696,38 @@
       y: ((winUtm.maxN - n) / (winUtm.maxN - winUtm.minN)) * outH
     });
 
-    // Coser cada hoja IGN exactamente en coordenadas UTM sobre el lienzo
+    // Coser cada hoja IGN con transformación afín exacta de sus 4 esquinas geográficas (NW, NE, SE, SW)
+    // Corrige convergencia de meridianos (~0.22° en Chiriquí) para coincidencia sub-métrica con cuadrícula UTM
     for (const { sheet, img } of validLoaded) {
       const b = sheet.bounds;
-      const shSw = Geo.latLonToUtm(b.south, b.west, utmZone, 'WGS84');
-      const shNe = Geo.latLonToUtm(b.north, b.east, utmZone, 'WGS84');
-      const p0 = utmToPx(shSw.easting, shNe.northing); // top-left
-      const p1 = utmToPx(shNe.easting, shSw.northing); // bottom-right
-      ctx.drawImage(img, p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
+      const uNW = Geo.latLonToUtm(b.north, b.west, utmZone, 'WGS84');
+      const uNE = Geo.latLonToUtm(b.north, b.east, utmZone, 'WGS84');
+      const uSE = Geo.latLonToUtm(b.south, b.east, utmZone, 'WGS84');
+      const uSW = Geo.latLonToUtm(b.south, b.west, utmZone, 'WGS84');
+
+      const pNW = utmToPx(uNW.easting, uNW.northing);
+      const pNE = utmToPx(uNE.easting, uNE.northing);
+      const pSE = utmToPx(uSE.easting, uSE.northing);
+      const pSW = utmToPx(uSW.easting, uSW.northing);
+
+      const iw = img.naturalWidth || img.width || 1;
+      const ih = img.naturalHeight || img.height || 1;
+      const a = (pNE.x - pNW.x) / iw;
+      const bM = (pNE.y - pNW.y) / iw;
+      const c = (pSW.x - pNW.x) / ih;
+      const d = (pSW.y - pNW.y) / ih;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(pNW.x, pNW.y);
+      ctx.lineTo(pNE.x, pNE.y);
+      ctx.lineTo(pSE.x, pSE.y);
+      ctx.lineTo(pSW.x, pSW.y);
+      ctx.closePath();
+      ctx.clip();
+      ctx.setTransform(a, bM, c, d, pNW.x, pNW.y);
+      ctx.drawImage(img, 0, 0);
+      ctx.restore();
     }
 
     // Dibujar cuadrícula UTM 1 km muy sutil si alguna zona quedó sin líneas marcadas (coincide 1:1 con las hojas IGN)
