@@ -753,7 +753,7 @@
     drawGraphicScalePdf(cv, winCx - 30, 117, scaleDenom);
 
     // Pie de página discreto
-    cv.text('Generado con topografia.com.pa', 12, 6, 1.8, { font: 'F1', color: [0.45, 0.5, 0.58] });
+    cv.text('Generado con calculos.ricardosanjur.com', 12, 6, 1.8, { font: 'F1', color: [0.45, 0.5, 0.58] });
 
     const stream = cv.buildStream();
     return buildPdfDocument(pageWmm * MM2PT, pageHmm * MM2PT, stream, pdfImages);
