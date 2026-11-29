@@ -1,6 +1,6 @@
-# topografia.com.pa — Calculadora Gráfica COGO
+# calculos.ricardosanjur.com — Calculadora Gráfica COGO y Planos ANATI
 
-Aplicación web de herramientas topográficas para **topografia.com.pa**.
+Aplicación web de herramientas topográficas y geodesia para Panamá en **calculos.ricardosanjur.com**.
 
 ## Funcionalidades actuales
 

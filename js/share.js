@@ -229,7 +229,7 @@
 
   function exportProjectJson(payload) {
     return JSON.stringify({
-      format: 'topografia.com.pa/project/v1',
+      format: 'calculos.ricardosanjur.com/project/v1',
       exportedAt: new Date().toISOString(),
       project: payload
     }, null, 2);

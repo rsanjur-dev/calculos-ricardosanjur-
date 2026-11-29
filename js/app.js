@@ -2009,7 +2009,7 @@
           zipEntries.push({
             name: 'LEEME_AUTOCAD.txt',
             data: [
-              'PLANO ANATI PANAMA - PAQUETE CAD (topografia.com.pa)',
+              'PLANO ANATI PANAMA - PAQUETE CAD (calculos.ricardosanjur.com)',
               '====================================================',
               `Archivo CAD : ${dxfFilename} (AutoCAD AC1015 / R2000+)`,
               maps.regional ? `Regional    : ${regFileName} (Hoja ${maps.regional.sheetCode}, 1:${maps.regional.scale})` : '',
@@ -2636,7 +2636,7 @@
           $('shareUrlMeta').textContent = `✓ Enlace listo (${res.length} caracteres · compresión ${res.method}) · ${state.points.length} pts · ${areaTxt}${ignNote}`;
         }
         if ($('btnShareWhatsApp')) {
-          const waText = `📐 Te comparto el plano interactivo "${state.projectName}" (${state.points.length} vértices · ${areaTxt}) en topografia.com.pa:\n${res.url}`;
+          const waText = `📐 Te comparto el plano interactivo "${state.projectName}" (${state.points.length} vértices · ${areaTxt}) en calculos.ricardosanjur.com:\n${res.url}`;
           $('btnShareWhatsApp').href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
         }
       } catch (err) {
