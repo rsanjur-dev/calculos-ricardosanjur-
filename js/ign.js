@@ -542,37 +542,117 @@
     }));
   }
 
-  /** Elige la posición de caja de texto que menos choque con obstáculos y bordes del lienzo */
-  function placeCalloutBox(anchorX, anchorY, boxW, boxH, outW, outH, avoidRects, preferredDist = 110) {
+  /** Verifica si dos segmentos 2D (a1-a2 y b1-b2) se intersectan */
+  function segsIntersect(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2) {
+    const ccw = (p1x, p1y, p2x, p2y, p3x, p3y) => (p3y - p1y) * (p2x - p1x) > (p2y - p1y) * (p3x - p1x);
+    return (ccw(ax1, ay1, bx1, by1, bx2, by2) !== ccw(ax2, ay2, bx1, by1, bx2, by2)) &&
+           (ccw(ax1, ay1, ax2, ay2, bx1, by1) !== ccw(ax1, ay1, ax2, ay2, bx2, by2));
+  }
+
+  /** Verifica si un segmento (x1,y1)-(x2,y2) atraviesa un rectángulo (con margen opcional) */
+  function segIntersectsRect(x1, y1, x2, y2, r, pad = 6) {
+    const rx1 = r.x - pad, ry1 = r.y - pad, rx2 = r.x + r.w + pad, ry2 = r.y + r.h + pad;
+    const inside = (x, y) => x >= rx1 && x <= rx2 && y >= ry1 && y <= ry2;
+    if (inside(x1, y1) || inside(x2, y2)) return true;
+    return segsIntersect(x1, y1, x2, y2, rx1, ry1, rx2, ry1) ||
+           segsIntersect(x1, y1, x2, y2, rx2, ry1, rx2, ry2) ||
+           segsIntersect(x1, y1, x2, y2, rx2, ry2, rx1, ry2) ||
+           segsIntersect(x1, y1, x2, y2, rx1, ry2, rx1, ry1);
+  }
+
+  /**
+   * Elige la posición óptima de una caja de texto evitando:
+   *  - Superposición con otras cajas, círculo del lote, rosa de los vientos y puntos de amarre
+   *  - Que su flecha cruce otras cajas o flechas ya dibujadas
+   *  - Que una flecha existente quede tapada por esta nueva caja
+   */
+  function placeCalloutBox(anchorX, anchorY, boxW, boxH, outW, outH, avoidRects, preferredDist = 110, opts = {}) {
     const dirs = [
       [1, -0.75], [-1, -0.75], [1, 0.75], [-1, 0.75],
-      [0, -1], [0, 1], [1.25, 0], [-1.25, 0]
+      [0, -1], [0, 1], [1.2, 0], [-1.2, 0],
+      [1, -0.35], [-1, -0.35], [1, 0.35], [-1, 0.35],
+      [0.45, -1], [-0.45, -1], [0.45, 1], [-0.45, 1]
     ];
+    const distMults = [1.0, 1.45, 1.95];
+    const existingArrows = opts.arrows || [];
+    const arrowTarget = opts.arrowTarget || { x: anchorX, y: anchorY };
+    const ownAnchorId = opts.ownAnchorId || null;
+    const awayFrom = opts.awayFrom || null; // Empuje suave hacia afuera del centro del lote
+
     let best = null;
     let bestCost = Infinity;
     const pad = 22;
 
-    for (const [dx, dy] of dirs) {
-      const len = Math.hypot(dx, dy) || 1;
-      const cx = anchorX + (dx / len) * (preferredDist + boxW * 0.42);
-      const cy = anchorY + (dy / len) * (preferredDist + boxH * 0.42);
-      const bx = Math.max(pad, Math.min(outW - boxW - pad, cx - boxW / 2));
-      const by = Math.max(pad, Math.min(outH - boxH - pad, cy - boxH / 2));
+    for (const mult of distMults) {
+      const dist = preferredDist * mult;
+      for (const [dx, dy] of dirs) {
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len, uy = dy / len;
+        const cx = anchorX + ux * (dist + boxW * 0.44);
+        const cy = anchorY + uy * (dist + boxH * 0.44);
+        const bx = Math.max(pad, Math.min(outW - boxW - pad, cx - boxW / 2));
+        const by = Math.max(pad, Math.min(outH - boxH - pad, cy - boxH / 2));
+        const cand = { x: bx, y: by, w: boxW, h: boxH };
 
-      let cost = Math.hypot((bx + boxW / 2) - cx, (by + boxH / 2) - cy) * 2.5;
-      // Penalizar si cubre su propio ancla
-      if (anchorX >= bx - 18 && anchorX <= bx + boxW + 18 && anchorY >= by - 18 && anchorY <= by + boxH + 18) {
-        cost += 6000;
-      }
-      // Penalizar superposición con cajas/objetos existentes
-      for (const r of avoidRects) {
-        const ox = Math.max(0, Math.min(bx + boxW + 14, r.x + r.w + 14) - Math.max(bx - 14, r.x - 14));
-        const oy = Math.max(0, Math.min(by + boxH + 14, r.y + r.h + 14) - Math.max(by - 14, r.y - 14));
-        if (ox > 0 && oy > 0) cost += ox * oy * 0.4 + 3500;
-      }
-      if (cost < bestCost) {
-        bestCost = cost;
-        best = { x: bx, y: by, w: boxW, h: boxH };
+        // Costo base: distancia de recorte a bordes + ligera preferencia por radios más cercanos
+        let cost = Math.hypot((bx + boxW / 2) - cx, (by + boxH / 2) - cy) * 3.0 + (mult - 1.0) * 140;
+
+        // Preferencia suave por abrir hacia afuera del centro del lote
+        if (awayFrom) {
+          const toAnchorX = anchorX - awayFrom.x;
+          const toAnchorY = anchorY - awayFrom.y;
+          const aLen = Math.hypot(toAnchorX, toAnchorY);
+          if (aLen > 20) {
+            const dot = (ux * toAnchorX + uy * toAnchorY) / aLen;
+            cost -= dot * 90;
+          }
+        }
+
+        // Penalizar si la caja cubre su propio ancla o punto destino de flecha
+        if (anchorX >= bx - 22 && anchorX <= bx + boxW + 22 && anchorY >= by - 22 && anchorY <= by + boxH + 22) {
+          cost += 45000;
+        }
+        if (arrowTarget.x >= bx - 16 && arrowTarget.x <= bx + boxW + 16 && arrowTarget.y >= by - 16 && arrowTarget.y <= by + boxH + 16) {
+          cost += 45000;
+        }
+
+        // Calcular segmento de la flecha candidata (desde el borde de la caja hasta el destino)
+        const edgePt = rectEdgePoint(cand, arrowTarget.x, arrowTarget.y);
+        // Acortar 6px en el destino para no penalizar contacto limpio en el borde del propio círculo/punto
+        const fdx = arrowTarget.x - edgePt.x, fdy = arrowTarget.y - edgePt.y;
+        const fLen = Math.hypot(fdx, fdy) || 1;
+        const tipCheckX = edgePt.x + (fdx / fLen) * Math.max(0, fLen - 8);
+        const tipCheckY = edgePt.y + (fdy / fLen) * Math.max(0, fLen - 8);
+
+        // 1) Superposición de la caja o su flecha con obstáculos existentes
+        for (const r of avoidRects) {
+          const margin = r.isAnchor ? 14 : 18;
+          const ox = Math.max(0, Math.min(bx + boxW + margin, r.x + r.w + margin) - Math.max(bx - margin, r.x - margin));
+          const oy = Math.max(0, Math.min(by + boxH + margin, r.y + r.h + margin) - Math.max(by - margin, r.y - margin));
+          if (ox > 0 && oy > 0) {
+            cost += (r.isAnchor ? 55000 : 48000) + ox * oy * 1.2;
+          }
+          // Evitar que nuestra flecha atraviese otras cajas de texto u otros puntos de amarre
+          if (r.id && r.id === ownAnchorId) continue;
+          if (!r.isLotRing && segIntersectsRect(edgePt.x, edgePt.y, tipCheckX, tipCheckY, r, r.isAnchor ? 8 : 6)) {
+            cost += 35000;
+          }
+        }
+
+        // 2) Evitar que nuestra caja tape flechas ya dibujadas o que las flechas se crucen entre sí
+        for (const ar of existingArrows) {
+          if (segIntersectsRect(ar.x1, ar.y1, ar.x2, ar.y2, cand, 10)) {
+            cost += 38000;
+          }
+          if (segsIntersect(edgePt.x, edgePt.y, tipCheckX, tipCheckY, ar.x1, ar.y1, ar.x2, ar.y2)) {
+            cost += 24000;
+          }
+        }
+
+        if (cost < bestCost) {
+          bestCost = cost;
+          best = cand;
+        }
       }
     }
     return best;
@@ -792,11 +872,34 @@
     ctx.restore();
 
     avoidRects.push({
+      id: 'lot_ring',
+      isLotRing: true,
       x: lotCenterPx.x - ringR - 12,
       y: lotCenterPx.y - ringR - 12,
       w: (ringR + 12) * 2,
       h: (ringR + 12) * 2
     });
+
+    // Reservar zonas protegidas alrededor de TODOS los puntos de amarre vial ANTES de ubicar "LOTE MEDIDO"
+    const visibleTies = [];
+    if (mode === 'amarre' && tiePoints.length > 0) {
+      tiePoints.slice(0, 2).forEach((tp, idx) => {
+        const tpPx = utmToPx(tp.e, tp.n);
+        if (tpPx.x < 16 || tpPx.x > outW - 16 || tpPx.y < 16 || tpPx.y > outH - 16) return;
+        const anchorId = `tie_anchor_${idx}`;
+        visibleTies.push({ tp, tpPx, anchorId });
+        avoidRects.push({
+          id: anchorId,
+          isAnchor: true,
+          x: tpPx.x - 28,
+          y: tpPx.y - 28,
+          w: 56,
+          h: 56
+        });
+      });
+    }
+
+    const drawnArrows = [];
 
     // Vértices principales numerados en DETALLE DE AMARRE (como 1, 2, 4, 6 del ejemplo ANATI)
     if (mode === 'amarre' && points.length >= 2) {
@@ -831,14 +934,15 @@
       ctx.restore();
     }
 
-    // Callout "LOTE MEDIDO" con flecha al círculo del lote
+    // Callout "LOTE MEDIDO" con flecha al círculo del lote (evitando puntos de amarre y obstáculos)
     const loteBoxW = mode === 'amarre' ? 215 : 230;
     const loteBoxH = mode === 'amarre' ? 114 : 122;
     const loteBox = placeCalloutBox(
       lotCenterPx.x, lotCenterPx.y, loteBoxW, loteBoxH, outW, outH, avoidRects,
-      ringR + (mode === 'amarre' ? 75 : 55)
+      ringR + (mode === 'amarre' ? 75 : 55),
+      { arrows: drawnArrows, ownAnchorId: 'lot_ring' }
     );
-    avoidRects.push(loteBox);
+    avoidRects.push({ ...loteBox, id: 'lote_box' });
 
     const loteStart = rectEdgePoint(loteBox, lotCenterPx.x, lotCenterPx.y);
     const dirToLoteX = lotCenterPx.x - loteStart.x;
@@ -846,6 +950,7 @@
     const distToLote = Math.hypot(dirToLoteX, dirToLoteY) || 1;
     const targetRingX = lotCenterPx.x - (dirToLoteX / distToLote) * (ringR * 0.72);
     const targetRingY = lotCenterPx.y - (dirToLoteY / distToLote) * (ringR * 0.72);
+    drawnArrows.push({ x1: loteStart.x, y1: loteStart.y, x2: targetRingX, y2: targetRingY });
 
     ctx.save();
     ctx.strokeStyle = '#111827';
@@ -867,18 +972,21 @@
     ctx.fillText('MEDIDO', loteBox.x + loteBox.w / 2, loteBox.y + loteBox.h * 0.70);
     ctx.restore();
 
-    // En DETALLE DE AMARRE: dibujar las 2 intersecciones de calles cercanas con sus cajas E / N
+    // En DETALLE DE AMARRE: dibujar las 2 intersecciones de calles cercanas con sus cajas E / N (sin cruces ni traslapes)
     const drawnTies = [];
-    if (mode === 'amarre' && tiePoints.length > 0) {
-      for (const tp of tiePoints.slice(0, 2)) {
-        const tpPx = utmToPx(tp.e, tp.n);
-        if (tpPx.x < 16 || tpPx.x > outW - 16 || tpPx.y < 16 || tpPx.y > outH - 16) continue;
-
+    if (mode === 'amarre' && visibleTies.length > 0) {
+      for (const { tp, tpPx, anchorId } of visibleTies) {
         const boxW = 285, boxH = 96;
-        const tBox = placeCalloutBox(tpPx.x, tpPx.y, boxW, boxH, outW, outH, avoidRects, 85);
-        avoidRects.push(tBox);
+        const tBox = placeCalloutBox(tpPx.x, tpPx.y, boxW, boxH, outW, outH, avoidRects, 85, {
+          arrows: drawnArrows,
+          arrowTarget: tpPx,
+          ownAnchorId: anchorId,
+          awayFrom: lotCenterPx
+        });
+        avoidRects.push({ ...tBox, id: `box_${anchorId}` });
 
         const edgePt = rectEdgePoint(tBox, tpPx.x, tpPx.y);
+        drawnArrows.push({ x1: edgePt.x, y1: edgePt.y, x2: tpPx.x, y2: tpPx.y });
         ctx.save();
         // Punto exacto en la intersección vial
         ctx.beginPath();
