@@ -94,7 +94,7 @@
     ...BUILTIN_SHEETS.map(s => ({ code: s.code, name: s.name, south: s.bounds.south, north: s.bounds.north, west: s.bounds.west, east: s.bounds.east }))
   ];
 
-  const IGN_ASSET_VER = '20261129';
+  const IGN_ASSET_VER = '20261129c';
   const withAssetVer = (s) => ({ ...s, url: s.builtin ? `${s.url}?v=${IGN_ASSET_VER}` : s.url });
 
   let sheets = BUILTIN_SHEETS.map(withAssetVer);
